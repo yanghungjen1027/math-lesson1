@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>六下數學：第一單元 四則混合運算</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body { font-family: "標楷體", "DFKai-SB", serif; margin: 0; background: #eee; overflow: hidden; }
+        .page { height: 100vh; display: flex; flex-direction: column; background: white; display: none; }
+        .page.active { display: flex; }
+        .area-title { height: 8vh; background: #2c3e50; color: white; display: flex; align-items: center; padding: 0 30px; font-size: 1.8em; border-bottom: 3px solid #e67e22; }
+        .area-problem { min-height: 25vh; padding: 40px; font-size: 2.8em; line-height: 1.6; background: #fffdf0; border-bottom: 2px solid #ddd; }
+        .area-workspace { flex: 1; position: relative; padding: 20px; background: #fff; }
+        .ans-btn { position: absolute; bottom: 20px; left: 20px; padding: 15px 30px; font-size: 1.2em; cursor: pointer; background: #e74c3c; color: white; border: none; border-radius: 10px; z-index: 10; }
+        .ans-content { display: none; font-size: 2em; color: #c0392b; margin-top: 50px; font-weight: bold; }
+        #timer-box { position: fixed; top: 10px; right: 80px; background: rgba(44, 62, 80, 0.95); color: white; padding: 15px; border-radius: 10px; z-index: 3000; text-align: center; display: none; }
+        .timer-ctrl input { width: 60px; font-size: 1.5em; text-align: center; }
+        #timer-display { font-size: 3em; color: #f1c40f; margin: 10px 0; font-family: monospace; }
+        .nav-btn { position: fixed; bottom: 20px; right: 20px; display: flex; gap: 10px; z-index: 1000; }
+        .circle-btn { width: 70px; height: 70px; border-radius: 50%; border: none; background: #3498db; color: white; font-size: 2.5em; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        #toggle-timer-btn { position: fixed; top: 10px; right: 10px; z-index: 3001; }
+        #blank-page { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 4000; display: none; flex-direction: column; }
+    </style>
+</head>
+<body>
+
+<div id="timer-box">
+    <div class="timer-ctrl"><input type="number" id="m" value="2">分 <input type="number" id="s" value="0">秒</div>
+    <div id="timer-display">02:00</div>
+    <button onclick="startT()">開始</button> <button onclick="pauseT()">暫停</button> <button onclick="resetT()">重設</button>
+</div>
+<button id="toggle-timer-btn" class="circle-btn" style="font-size: 1.5em;" onclick="toggleTimer()">⏲️</button>
+
+<div id="content-wrap"></div>
+
+<div id="blank-page">
+    <div style="background: #95a5a6; padding: 15px; color: white; font-size: 1.5em;">重點整理 / 臨時白板 <button onclick="toggleBlank()" style="float:right; font-size: 1em;">關閉</button></div>
+    <div style="flex:1;"></div>
+</div>
+
+<div class="nav-btn">
+    <button class="circle-btn" onclick="prevP()">←</button>
+    <button class="circle-btn" onclick="nextP()">→</button>
+    <button class="circle-btn" style="background:#2ecc71" onclick="toggleBlank()">＋</button>
+</div>
+
+<script>
+    const p = [
+        { t: "單元標題 【P.4】", p: "第一單元：四則混合運算", a: "歡迎來到本單元！" },
+        { t: "學習要點 【P.4】", p: "1. 解決分數或小數的四則問題並簡化計算。<br>2. 解決分數和小數的四則混合問題並簡化計算。<br>3. 應用分配律進行簡化計算。", a: "準備好開始了嗎？" },
+        { t: "題目1 【1-1 分數四則 P.6】", p: "師傅買了 \\(12\\frac{3}{4}\\) 公斤的麵粉，做蛋糕用掉 \\(3\\frac{5}{8}\\) 公斤，做麵包用掉 \\(2\\frac{3}{8}\\) 公斤，還剩下幾公斤的麵粉？把做法用一個算式記下來。", a: "\\(6\\frac{3}{4}\\) 公斤" },
+        { t: "題目2 【1-1 分數四則 P.6】", p: "把兩根竹籤接起來後（第一根 \\(6\\frac{2}{3}\\) 公分，第二根 \\(5\\frac{1}{2}\\) 公分，重疊 \\(2\\frac{5}{6}\\) 公分），共長幾公分？把做法用一個算式記下來。", a: "\\(9\\frac{1}{3}\\) 公分" },
+        { t: "試試看1 【1-1 分數四則 P.6】", p: "\\(18\\frac{2}{9} - 14\\frac{2}{3} + 12\\frac{5}{6}\\)", a: "\\(16\\frac{7}{18}\\)" },
+        { t: "試試看2 【1-1 分數四則 P.6】", p: "\\(9\\frac{6}{7} - 2\\frac{3}{5} - 1\\frac{2}{5}\\)", a: "\\(5\\frac{6}{7}\\)" },
+        { t: "題目3 【1-1 分數四則 P.7】", p: "有一塊面積 \\(3\\frac{2}{3}\\) 公頃的農地，其中的 \\(\\frac{3}{4}\\) 作為放牧區，放牧區的 \\(\\frac{1}{2}\\) 用來養乳牛，養乳牛的面積是幾公頃？先用一個算式把問題記下來，再計算。", a: "\\(1\\frac{3}{8}\\) 公頃" },
+        { t: "題目4 【1-1 分數四則 P.7】", p: "有一個長方體，體積是 \\(6\\frac{5}{12}\\) 立方公尺，長是 \\(2\\frac{3}{4}\\) 公尺，寬是 \\(1\\frac{1}{5}\\) 公尺，高是幾公尺？把做法用一個算式記下來。", a: "\\(1\\frac{34}{35}\\) 公尺" },
+        { t: "題目5 【1-1 分數四則 P.7】", p: "3公尺長的鐵棒重 \\(1\\frac{4}{5}\\) 公斤，\\(1\\frac{1}{5}\\) 公尺長的鐵棒重幾公斤？把做法用一個算式記下來。", a: "\\(\\frac{18}{25}\\) 公斤" },
+        { t: "題目6 【1-1 分數四則 P.8】", p: "正方形周長是 \\(12\\frac{4}{5}\\) 公尺，正三角形邊長是 \\(1\\frac{3}{4}\\) 公尺，正方形的邊長和正三角形的邊長相差幾公尺？把做法用一個算式記下來。", a: "\\(1\\frac{9}{20}\\) 公尺" },
+        { t: "題目7 【1-1 分數四則 P.8】", p: "羽芯快走1小時可走 \\(6\\frac{2}{5}\\) 公里，已知羽芯已經走了 \\(1\\frac{1}{4}\\) 公里，再快走 \\(\\frac{1}{2}\\) 小時，羽芯共走了幾公里？把做法用一個算式記下來。", a: "\\(4\\frac{9}{20}\\) 公里" },
+        { t: "試試看1 【1-1 分數四則 P.8】", p: "\\(3\\frac{11}{12} - 1\\frac{1}{4} \\times 2\\frac{2}{3}\\)", a: "\\(\\frac{7}{12}\\)" },
+        { t: "試試看2 【1-1 分數四則 P.8】", p: "\\(\\frac{1}{2} - \\frac{3}{5} \\div 3\\)", a: "\\(0.3\\) 或 \\(\\frac{3}{10}\\)" },
+        { t: "題目8 【1-1 分數四則 P.9】", p: "水池有兩根水管，大水管每分鐘注水 \\(2\\frac{1}{4}\\) 公升，小水管每分鐘注水 \\(1\\frac{1}{2}\\) 公升，兩根水管同時注水 \\(2\\frac{2}{3}\\) 分鐘，共可注水幾公升？把做法用一個算式記下來。", a: "\\(10\\) 公升" },
+        { t: "題目9 【1-1 分數四則 P.9】", p: "佩佩和安安的行李箱重量比是 \\(4:1\\)，已知兩人的行李箱共重 \\(14.6\\) 公斤，佩佩的行李箱重幾公斤？", a: "\\(11.68\\) 公斤" },
+        { t: "試試看 【1-1 分數四則 P.9】", p: "將 \\(\\frac{4}{5}:1\\frac{1}{2}\\) 化成最簡單整數比。", a: "\\(8:15\\)" },
+        { t: "題目10 【1-1 分數四則 P.9】", p: "望幽谷濱海步道全長 \\(1.3\\) 公里，睿睿已經走了步道的 \\(\\frac{2}{3}\\)，還剩下幾公里才會走完？把做法用一個算式記下來。", a: "\\(\\frac{13}{30}\\) 公里" },
+        { t: "題目1 【1-2 小數四則 P.10】", p: "王奶奶昨天包了 4.6 公斤的肉粽，今天比昨天少包了 0.9 公斤，兩天共包了幾公斤的肉粽？把做法用一個算式記下來。", a: "8.3 公斤" },
+        { t: "題目2 【1-2 小數四則 P.10】", p: "正方形邊長 0.4 公尺，其面積與一長方形相等，若長方形長 0.8 公尺，寬是幾公尺？把做法用一個算式記下來。", a: "0.2 公尺" },
+        { t: "試試看1 【1-2 小數四則 P.10】", p: "157.8 - 12.35 + 42.2", a: "187.65" },
+        { t: "試試看2 【1-2 小數四則 P.10】", p: "1.5 \\(\\times\\) 0.6 \\(\\div\\) 0.3", a: "3" },
+        { t: "題目3 【1-2 小數四則 P.11】", p: "有一塊面積 0.69 平方公里的農地，在農地上蓋一個邊長 0.2 公里的正方形花圃，剩下的農地面積是幾平方公里？把做法用一個算式記下來。", a: "0.65 平方公里" },
+        { t: "題目4 【1-2 小數四則 P.11】", p: "1瓶鮮奶 1.85 公升，5桶紅茶共有 19.2 公升，用1瓶鮮奶和1桶紅茶混合在一起，混合後的紅茶牛奶共有幾公升？把做法用一個算式記下來。", a: "5.69 公升" },
+        { t: "試試看1 【1-2 小數四則 P.11】", p: "甲數是 12.8，乙數的 0.25 倍是 3.5，甲、乙兩數的和是多少？把做法用一個算式記下來。", a: "26.8" },
+        { t: "試試看2 【1-2 小數四則 P.11】", p: "3本相同的字典疊在一起厚 13.5 公分，3本相同的繪本厚 2.4 公分，1本字典比1本繪本厚幾公分？把做法用一個算式記下來。", a: "3.7 公分" },
+        { t: "題目1 【1-3 混合計算 P.12】", p: "將 1.2 公斤的綠豆裝入重 \\(\\frac{2}{5}\\) 公斤的密封罐中，綠豆和罐子共重幾公斤？把做法用一個算式記下來。", a: "1.6 公斤" },
+        { t: "想想看2 【1-3 混合計算 P.12】", p: "\\(\\frac{5}{7} \\times 2.2\\) 要怎麼計算？（除不盡時，可以改把小數化成分數）", a: "\\(1\\frac{4}{7}\\)" },
+        { t: "試試看1 【1-3 混合計算 P.12】", p: "\\(18\\frac{2}{3} - 7.4\\)", a: "\\(11\\frac{4}{15}\\)" },
+        { t: "試試看2 【1-3 混合計算 P.12】", p: "\\(6\\frac{1}{5} \\div 4.4\\)", a: "\\(1\\frac{9}{22}\\)" },
+        { t: "題目3 【1-3 混合計算 P.13】", p: "豆芽菜1臺斤售價 16 元，媽媽買了 8.25 臺斤，阿姨買了 \\(6\\frac{3}{8}\\) 臺斤，兩人買豆芽菜的錢相差幾元？把做法用一個算式記下來。", a: "30 元" },
+        { t: "題目4 【1-3 混合計算 P.13】", p: "三角形面積是 \\(25\\frac{1}{2}\\) 平方公分，底是 7.5 公分，高是幾公分？把做法用一個算式記下來。", a: "6.8 公分" },
+        { t: "試試看 【1-3 混合計算 P.13】", p: "白色星砂有 0.2 公斤，藍色星砂有 \\(\\frac{2}{25}\\) 公斤，混合後平分成 7 堆，每堆是幾公斤？把做法用一個算式記下來。", a: "0.04 公斤" },
+        { t: "題目5 【1-3 混合計算 P.14】", p: "山路長 24 公里，上山花 1.4 小時，下山花 1.2 小時，平均時速是多少？（四捨五入法求商到小數點後第二位）", a: "約 18.46 公里/時" },
+        { t: "素養題1 【1-3 混合計算 P.14】", p: "宇謙在銀行定存 5,000,000 元，年利率 0.645%，存1年後領回，利息是幾元？", a: "32,250 元" },
+        { t: "素養題2 【1-3 混合計算 P.14】", p: "羽柔在銀行定存 200,000 元，年利率 1.340%，存 6 個月後領回，利息是幾元？（利率取概數到小數點後第三位再計算）", a: "1,340 元" },
+        { t: "題目1 【1-4 簡化計算 P.15】", p: "99.9 + 9.99 + 0.1 + 0.01 怎麼算比較快？", a: "110" },
+        { t: "題目2 【1-4 簡化計算 P.15】", p: "7.5 + 7.5 \\(\\times\\) 99 怎麼算比較快？", a: "750" },
+        { t: "題目3 【1-4 簡化計算 P.15】", p: "\\(7\\frac{17}{28} \\times 0.9 + 2\\frac{11}{28} \\times 0.9\\) 怎麼算比較快？", a: "9" },
+        { t: "題目4 【1-4 簡化計算 P.15】", p: "\\(\\frac{16}{35} \\times 0.25 \\times 35\\) 怎麼算比較快？", a: "4" },
+        { t: "試試看1 【1-4 簡化計算 P.15】", p: "6.88 + 68.8 + 0.02 + 0.2", a: "75.9" },
+        { t: "試試看2 【1-4 簡化計算 P.15】", p: "\\(\\frac{5}{23} \\times 0.6 \\times 46\\)", a: "6" },
+        { t: "練習一(1) 【P.16】", p: "91 \\(\\div\\) 1.3 - 3.2", a: "66.8" },
+        { t: "練習一(2) 【P.16】", p: "\\(1\\frac{7}{16} - \\frac{7}{16} \\div \\frac{7}{8}\\)", a: "\\(\\frac{15}{16}\\)" },
+        { t: "練習一(3) 【P.16】", p: "64 \\(\\times\\) 0.125 \\(\\div\\) \\(\\frac{8}{9}\\)", a: "9" },
+        { t: "練習一(4) 【P.16】", p: "0.24 \\(\\div\\) (1 - \\(\\frac{5}{8}\\))", a: "0.64" },
+        { t: "練習一 2(1) 【P.16】", p: "6.5 \\(\\times\\) \\(\\frac{12}{13} - \\frac{11}{13} \\times 6.5\\) (簡便計算)", a: "0.5" },
+        { t: "練習一 2(2) 【P.16】", p: "7.84 + 6.93 + 3.07 + 0.16 (簡便計算)", a: "18" },
+        { t: "練習一 3(1) 【P.17】", p: "農地 4.2 公畝，其中的 \\(\\frac{3}{10}\\) 作菜園，菜園的 \\(\\frac{5}{7}\\) 種洋蔥，面積幾公畝？把做法用一個算式記下來。", a: "0.9 公畝" },
+        { t: "練習一 3(2) 【P.17】", p: "3包各重 1.25 公斤的白米和1包重 2.8 公斤的紫米混合，共重幾公斤？把做法用一個算式記下來。", a: "6.55 公斤" },
+        { t: "練習一 3(3) 【P.17】", p: "大水管每分注水 5.2 公升，小水管 3.6 公升，同時注水 \\(1.5\\) 分鐘，共注幾公升？把做法用一個算式記下來。", a: "13.2 公升" },
+        { t: "練習一 3(4) 【P.17】", p: "正方形邊長 1.8 公尺，與長方形面積相等，長方形長 \\(2.16\\) 公尺，寬是幾公尺？把做法用一個算式記下來。", a: "1.5 公尺" }
+    ];
+
+    let current = 0;
+    const wrap = document.getElementById('content-wrap');
+
+    p.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = `page ${index === 0 ? 'active' : ''}`;
+        div.innerHTML = `
+            <div class="area-title">${item.t}</div>
+            <div class="area-problem">${item.p}</div>
+            <div class="area-workspace">
+                <button class="ans-btn" onclick="showA(${index})">顯示答案</button>
+                <div id="ans-${index}" class="ans-content">答案：${item.a}</div>
+            </div>
+        `;
+        wrap.appendChild(div);
+    });
+
+    function nextP() { if(current < p.length-1) { document.querySelectorAll('.page')[current].classList.remove('active'); current++; document.querySelectorAll('.page')[current].classList.add('active'); }}
+    function prevP() { if(current > 0) { document.querySelectorAll('.page')[current].classList.remove('active'); current--; document.querySelectorAll('.page')[current].classList.add('active'); }}
+    function showA(i) { document.getElementById(`ans-${i}`).style.display = 'block'; }
+    function toggleBlank() { const b = document.getElementById('blank-page'); b.style.display = (b.style.display === 'flex') ? 'none' : 'flex'; }
+    function toggleTimer() { const t = document.getElementById('timer-box'); t.style.display = (t.style.display === 'block') ? 'none' : 'block'; }
+
+    let timer, timeLeft = 0;
+    function startT() {
+        if(!timer) {
+            if(timeLeft <= 0) timeLeft = parseInt(document.getElementById('m').value)*60 + parseInt(document.getElementById('s').value);
+            timer = setInterval(() => {
+                if(timeLeft <= 0) { clearInterval(timer); timer = null; playSound(true); return; }
+                timeLeft--;
+                updateD();
+                if(timeLeft > 0 && timeLeft <= 3) playSound(false);
+            }, 1000);
+        }
+    }
+    function pauseT() { clearInterval(timer); timer = null; }
+    function resetT() { pauseT(); timeLeft = 0; updateD(); }
+    function updateD() {
+        let mm = Math.floor(timeLeft/60).toString().padStart(2,'0');
+        let ss = (timeLeft%60).toString().padStart(2,'0');
+        document.getElementById('timer-display').innerText = `${mm}:${ss}`;
+    }
+    function playSound(isLong) {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = isLong ? 440 : 880;
+        osc.start();
+        osc.stop(ctx.currentTime + (isLong ? 1 : 0.2));
+    }
+</script>
+</body>
+</html>
